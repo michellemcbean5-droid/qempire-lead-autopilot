@@ -1,0 +1,23 @@
+# Q-Empire Lead Autopilot — TODO
+
+- [x] Database schema: leads, campaigns, campaign_steps, email_logs, analytics tables
+- [x] Dark cyberpunk UI theme with Q-Empire brand colors (Deep Obsidian, Royal Blue, Electric Purple, Neon Aqua, Warm Gold)
+- [x] Google Fonts setup (Inter + space/cyber font)
+- [x] Dashboard with key metrics: total leads, emails sent, open rates, pipeline value
+- [x] Lead scraping engine: user inputs niche/keyword + industry, LLM parses web data into structured leads
+- [x] AI-powered lead scoring: Hot / Warm / Cold labels with qualification summary
+- [x] AI email generator: personalized outreach emails using Q-Empire brand voice
+- [x] Automated email campaign manager with "Launch Autopilot" button
+- [x] Recurring background cron job for automated follow-up sequences
+- [x] Lead management table with filters, search, bulk actions, inline editing
+- [x] Campaign configuration: follow-up steps, delays, custom subject/body templates
+- [x] Campaign analytics: sent, opened, replied, converted with visual charts
+- [x] Owner notifications: alert when lead replies or sale conversion detected
+- [x] Website audit and competitor analysis tool
+- [x] Q-Empire branding: Ocean Royale gradient headers, mascot accents
+- [x] DashboardLayout with sidebar navigation for client-facing SaaS
+- [ ] Push to GitHub repository
+- [x] Add Michelle mermaid and Q-Bot mascot accents to UI
+- [x] Add inline lead editing in lead table
+- [x] Add campaign body template editing per step
+- [x] Wire heartbeat cron creation in campaign activation flow
