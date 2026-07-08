@@ -10,7 +10,15 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "mobile:start": "cd mobile && npm start",
+    "mobile:ios": "cd mobile && npm run ios",
+    "mobile:android": "cd mobile && npm run android",
+    "mobile:build:dev": "cd mobile && npm run build:dev",
+    "mobile:build:preview": "cd mobile && npm run build:preview",
+    "mobile:build:prod": "cd mobile && npm run build:prod",
+    "mobile:submit:ios": "cd mobile && npm run submit:ios",
+    "mobile:submit:android": "cd mobile && npm run submit:android"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

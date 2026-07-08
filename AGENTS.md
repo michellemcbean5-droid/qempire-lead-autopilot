@@ -11,18 +11,24 @@
 | Frontend | React 19 + Vite + Tailwind CSS + Wouter | Client-side SPA with dark cyberpunk UI |
 | Backend | Express + tRPC (v11) | Type-safe API with context-based auth |
 | Database | MySQL2 + Drizzle ORM | Relational data with typed migrations |
-| AI/LLM | Custom Forge API integration | Lead scraping, scoring, email generation, audits |
+| AI/LLM | Custom Forge API + HuggingFace (free tier) | Lead scraping, scoring, email generation, audits, sentiment analysis |
 | Auth | OAuth 2.0 (Manus) | Session-based authentication via cookies |
 | Storage | AWS S3 (presigned URLs) | File uploads and asset storage |
+| Mobile | React Native 0.86 + Expo SDK 52 | Native iOS/Android app with offline support, push notifications, IAP |
+| Mobile State | Zustand + AsyncStorage | Offline-first state management with persistence |
+| Mobile AI | HuggingFace Inference API (free) | Sentiment analysis, lead enrichment, predictive insights |
+| Monetization | react-native-iap + AdMob + RevenueCat | 4-tier subscription + ads + promo codes |
 
 ## Key Directories
 
 - `client/` — React frontend (pages, components, hooks, contexts)
 - `server/` — Express + tRPC backend (`routers.ts`, `db.ts`, `ai.ts`, `_core/`)
+- `mobile/` — React Native + Expo SDK 52 mobile app (11 screens, Zustand stores, AI integration, monetization)
 - `shared/` — TypeScript types and constants shared between client and server
 - `drizzle/` — Database schema and migrations
 - `patches/` — pnpm patch overrides (e.g., wouter)
 - `references/` — Integration docs (data API, file storage, LLM, OAuth, etc.)
+- `docs/` — Project documentation (architecture, deployment, API reference, monetization, competitor analysis, user simulation)
 
 ## Core Workflows
 
@@ -72,6 +78,46 @@ See `.env.example` for required configuration. Key variables:
 - Unit tests: Vitest + Node environment
 - Test files: `server/**/*.test.ts` (existing: `auth.logout.test.ts`, `routers.test.ts`)
 - Auth testing uses tRPC `createCaller` pattern with mock context
+- Mobile tests: `mobile/src/__tests__/*.test.ts` (store, AI utilities, config)
+- Mobile test coverage: state management, feature gating, AI enrichment, monetization tiers
+
+## Mobile App Notes
+
+### Navigation
+- React Navigation 7 with Bottom Tabs + Stack Navigator
+- 8 main tabs: Dashboard, Leads, Campaigns, Analytics, AI, Audit, Settings, WebApp
+- Deep linking support via `qempire-leads://` scheme
+
+### State Management
+- 3 Zustand stores with AsyncStorage persistence:
+  - `useAppStore` — Auth, subscription, UI state, feature gating
+  - `useDataStore` — Leads, campaigns, audits, stats, offline cache
+  - `useAIStore` — AI insights, processed leads, competitor intelligence
+
+### Monetization (4 Tiers)
+- Free: Ad-supported, 100 leads, 3 campaigns, basic analytics
+- Basic ($29.99/mo): 500 leads, 10 campaigns, AI scoring, audits, team(5)
+- Pro ($79.99/mo): 5K leads, 50 campaigns, API, integrations, team(20)
+- Elite ($199.99/mo): Unlimited, white-label, custom AI, dedicated manager
+- Promo codes: QEMPIRE50, GROWTH2024, ELITEVIP, STARTUP
+- Master access code via env var `MASTER_ACCESS_CODE`
+
+### AI Integration (Free APIs)
+- HuggingFace Inference API (10K requests/month free tier)
+- distilbert-base-uncased-finetuned-sst-2-english for sentiment analysis
+- Local AI fallback: heuristic algorithms for enrichment, scoring, optimization
+- AI insights: campaign optimization, lead prediction, market trends
+
+### Offline Support
+- NetInfo for network detection
+- AsyncStorage for data caching
+- Optimistic UI updates with server sync
+- Queue actions for when connection restored
+
+### Push Notifications
+- expo-notifications for cross-platform push
+- Android notification channel configuration
+- Token registration for backend integration
 
 ## Database Schema
 
@@ -110,10 +156,21 @@ Core tables (see `drizzle/schema.ts`):
 
 ## Build & Deploy
 
+### Web
 ```bash
 pnpm install
 pnpm run build   # Vite frontend + esbuild backend
 pnpm start       # Production server
+```
+
+### Mobile
+```bash
+cd mobile
+npm install
+npm start        # Expo dev server
+npm run ios      # iOS simulator
+npm run android  # Android emulator
+npm run build:prod  # Production build (EAS)
 ```
 
 Development:
@@ -122,3 +179,7 @@ pnpm dev         # tsx watch server + Vite HMR
 ```
 
 See `docs/deployment.md` for full deployment instructions.
+See `mobile/README.md` for mobile-specific documentation.
+See `docs/architecture.md` for detailed system design.
+See `docs/monetization.md` for pricing and tier documentation.
+See `docs/api-reference.md` for API documentation.

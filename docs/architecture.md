@@ -1,242 +1,199 @@
-# Architecture
+# Q-Empire Lead Autopilot - Architecture
 
-This document describes the architecture of Q-Empire Lead Autopilot, including system design, data flow, and key technical decisions.
+## System Overview
 
-## System Architecture
+Q-Empire Lead Autopilot is a fullstack AI-powered lead generation and outreach automation platform consisting of:
+- **Web Dashboard** (React + Vite + Tailwind)
+- **Mobile App** (React Native + Expo SDK 52)
+- **API Server** (Express + tRPC v11 + Drizzle ORM)
+- **AI Engine** (LLM integration with retry logic)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        Client (Browser)                      │
-│  React 19 + Vite + Tailwind CSS + Wouter + tRPC Client     │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                        Express Server                        │
-│  • tRPC API (/api/trpc)                                    │
-│  • OAuth Routes (/auth/*)                                  │
-│  • Scheduled Cron (/api/scheduled/followUp)                │
-│  • Static File Serving (production)                        │
-└─────────────────────────────────────────────────────────────┘
-                              │
-              ┌───────────────┼───────────────┐
-              ▼               ▼               ▼
-        ┌─────────┐   ┌──────────┐   ┌────────────┐
-        │  MySQL   │   │   LLM    │   │    S3      │
-        │ (Drizzle)│   │ (Forge)  │   │ (Presigned) │
-        └─────────┘   └──────────┘   └────────────┘
-```
+---
 
-## Frontend Architecture
+## Mobile App Architecture
 
-### Routing
-
-The app uses [Wouter](https://github.com/molefrog/wouter) for client-side routing with a hash-based or path-based approach. Routes are defined in `client/src/App.tsx`:
-
-| Route | Page | Description |
-|-------|------|-------------|
-| `/` | Home | Landing page |
-| `/dashboard` | Dashboard | KPI overview |
-| `/leads` | Leads | Lead management table |
-| `/campaigns` | Campaigns | Campaign list |
-| `/campaigns/:id` | CampaignDetail | Single campaign view |
-| `/autopilot` | Autopilot | One-click launch |
-| `/audit` | Audit | Website audit tool |
-| `/analytics` | Analytics | Campaign analytics |
+### Tech Stack
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| Framework | React Native 0.86 + Expo SDK 52 | Cross-platform mobile |
+| Navigation | React Navigation 7 (Bottom Tabs + Stack) | Screen routing |
+| State | Zustand + AsyncStorage | Global state + persistence |
+| UI | React Native + LinearGradient | Native UI components |
+| AI | HuggingFace Inference API (free tier) | Sentiment analysis, enrichment |
+| IAP | react-native-iap | In-app purchases |
+| Ads | react-native-google-mobile-ads | AdMob integration |
+| Notifications | expo-notifications | Push notifications |
+| Offline | @react-native-community/netinfo | Network detection |
 
 ### State Management
+```
+App Store (useAppStore)
+├── User (profile, auth, preferences)
+├── Subscription (tier, expiry, promo codes)
+└── UI (active tab, errors, loading)
 
-- **Server State**: TanStack Query (React Query) via tRPC integration
-- **Client State**: React hooks and context (ThemeContext)
-- **URL State**: Wouter route parameters
+Data Store (useDataStore)
+├── Leads (cached leads, CRUD operations)
+├── Campaigns (cached campaigns)
+├── Audits (website audit results)
+├── Stats (dashboard KPIs)
+└── Sync state (last sync, offline queue)
 
-### UI Components
+AI Store (useAIStore)
+├── Insights (AI-generated recommendations)
+├── Processed Leads (AI enrichment data)
+├── Competitor Intel (competitor tracking)
+└── Analysis state (isAnalyzing, lastAnalysis)
+```
 
-Built on top of Radix UI primitives with Tailwind CSS styling:
-- Tables with filters, sorting, and pagination
-- Forms with React Hook Form + Zod validation
-- Charts with Recharts for analytics
-- Toast notifications with Sonner
+### Screen Architecture (8+ Screens)
+1. **SplashScreen** - Branded loading with animated progress
+2. **OnboardingScreen** - 4-step tutorial with user profile setup
+3. **SubscriptionScreen** - 4-tier pricing with promo code support
+4. **DashboardScreen** - KPI cards, lead distribution, campaign stats
+5. **LeadsScreen** - Search, filter, add, AI score, bulk actions
+6. **CampaignsScreen** - Create, launch, track multi-step campaigns
+7. **AnalyticsScreen** - Conversion funnel, lead quality, campaign performance
+8. **AIScreen** - AI insights, competitor tracking, sentiment analysis
+9. **AuditScreen** - Website audit creation and results
+10. **SettingsScreen** - Profile, subscription, preferences, logout
+11. **WebAppScreen** - WebView fallback for full web dashboard
 
-### Styling
+### Navigation Structure
+```
+App (SafeAreaView)
+├── SplashScreen (initial)
+├── OnboardingScreen (first launch)
+├── SubscriptionScreen (no subscription)
+└── MainTabs (NavigationContainer)
+    ├── DashboardTab
+    ├── LeadsTab
+    ├── CampaignsTab
+    ├── AnalyticsTab
+    ├── AITab
+    ├── AuditTab
+    ├── SettingsTab
+    └── WebAppTab (hidden)
+```
 
-- Dark theme default via `next-themes`
-- Q-Empire brand palette: Deep Obsidian, Royal Blue, Electric Purple, Neon Aqua, Warm Gold
-- Google Fonts: Inter + Space Grotesk
-- Tailwind CSS v4 with custom theme extensions
+### Data Flow
+```
+User Action
+    ↓
+Zustand Store (optimistic update)
+    ↓
+API Call (if online)
+    ↓
+tRPC Server
+    ↓
+MySQL Database (Drizzle ORM)
+    ↓
+AI Processing (LLM/Forge API)
+    ↓
+Response → Store Update → UI Refresh
+```
+
+### Offline Strategy
+1. **Read operations** - Serve from AsyncStorage cache immediately
+2. **Write operations** - Queue in memory, sync when online
+3. **Conflict resolution** - Server wins, client notified
+4. **Sync indicator** - Show last sync time and pending count
+
+---
 
 ## Backend Architecture
 
 ### API Layer (tRPC v11)
-
-The entire API is defined in `server/routers.ts` using tRPC v11 with a unified router pattern:
-
-```typescript
-export const appRouter = router({
-  system: systemRouter,
-  auth: router({ me: ..., logout: ... }),
-  dashboard: router({ stats: ... }),
-  leads: router({ list: ..., scrape: ..., score: ... }),
-  campaigns: router({ list: ..., create: ..., launchAutopilot: ... }),
-  emails: router({ byCampaign: ..., markOpened: ... }),
-  audit: router({ list: ..., create: ... }),
-});
+```
+appRouter
+├── auth (me, logout)
+├── dashboard (stats)
+├── leads (list, getById, scrape, score, scoreAll, update, delete)
+├── campaigns (list, create, update, addLeads, getSteps, addStep, generateEmails, launchAutopilot)
+├── emails (byCampaign, byLead, stats, markOpened, markReplied)
+└── audit (list, create, getById)
 ```
 
-#### Procedure Types
+### Database Schema (MySQL + Drizzle ORM)
+- `users` - OAuth users with roles
+- `leads` - Scraped/imported leads with AI scores
+- `campaigns` - Email outreach campaigns
+- `campaign_steps` - Multi-step follow-up sequences
+- `email_logs` - Per-lead, per-step email tracking
+- `campaign_leads` - Junction table with progress tracking
+- `website_audits` - Async audit results
 
-- `publicProcedure` — No auth required
-- `protectedProcedure` — Requires `ctx.user` (enforced via middleware)
+### AI Integration
+- **LLM Provider**: Forge-compatible API (configurable)
+- **Retry Logic**: Exponential backoff with 3 retries
+- **Functions**: scrapeLeads, scoreLead, generateEmail, auditWebsite
+- **Brand Voice**: Empowering, intelligent, nurturing, visionary, confident
 
-### Context Creation
+---
 
-The tRPC context (`server/_core/context.ts`) is built from the Express request/response and includes:
-- Authenticated user (from JWT cookie)
-- Express request and response objects
-- Cookie helpers for session management
+## Security Architecture
 
-### Authentication Flow
+### Authentication
+- OAuth 2.0 (Manus provider)
+- JWT session cookies (httpOnly, secure, sameSite)
+- CSRF protection with __Host- prefix
 
-1. User initiates OAuth login via OAuth provider
-2. Provider redirects to `/auth/callback` with authorization code
-3. Server exchanges code for access token + user info
-4. User is upserted into `users` table
-5. JWT session cookie is set with `httpOnly`, `secure`, `sameSite: "none"`
-6. `__Host-oauth_state` cookie validates CSRF
+### Authorization
+- Role-based (user/admin)
+- Owner auto-promoted to admin
+- All mutations require authentication
 
-### Database Layer
+### Data Protection
+- Presigned S3 URLs for file uploads
+- No raw file storage accepted
+- Input validation via Zod schemas
 
-**Drizzle ORM** with MySQL2 driver provides type-safe database access.
+---
 
-Key design patterns:
-- **Lazy connection**: `getDb()` connects on first use, returns null if URL is missing
-- **Helper functions**: `server/db.ts` exports typed CRUD functions for each table
-- **Schema-driven**: `drizzle/schema.ts` defines tables with type inference
-- **Migrations**: `drizzle-kit` generates SQL migrations in `drizzle/`
+## Monetization Architecture
 
-#### Database Schema
+### 4-Tier System
+| Tier | Price | Limits | Key Features |
+|------|-------|--------|-------------|
+| Free | $0 | 100 leads, 3 campaigns | Basic, ad-supported |
+| Basic | $29.99/mo | 500 leads, 10 campaigns | AI scoring, audits, team(5) |
+| Pro | $79.99/mo | 5K leads, 50 campaigns | API, integrations, team(20) |
+| Elite | $199.99/mo | Unlimited | White-label, custom AI, dedicated manager |
 
+### Implementation
+- Feature gating via `canAccessFeature()` in store
+- IAP via react-native-iap (Google Play + App Store)
+- RevenueCat config for unified subscription management
+- AdMob for free tier monetization
+- Promo code system with time-limited upgrades
+- Master access code for owner (env variable)
+
+---
+
+## Deployment Architecture
+
+### Build Pipeline
 ```
-users
-├── id, openId, name, email, role, createdAt, updatedAt, lastSignedIn
-
-leads
-├── id, userId, name, email, company, website, role, industry, niche
-├── score (hot/warm/cold), scoreSummary, pipelineValue, status, source, notes
-
-campaigns
-├── id, userId, name, status (draft/active/paused/completed)
-├── niche, industry, totalLeads, emailsSent, emailsOpened, emailsReplied, conversions
-
-campaign_steps
-├── id, campaignId, stepNumber, subject, bodyTemplate, delayHours
-
-email_logs
-├── id, campaignId, leadId, stepNumber, subject, body, status
-├── sentAt, openedAt, repliedAt
-
-campaign_leads
-├── id, campaignId, leadId, currentStep, lastEmailSentAt, status
-
-website_audits
-├── id, userId, targetUrl, competitors, auditResult, strategicPlan, status
-```
-
-### AI/LLM Integration
-
-All LLM calls go through `server/_core/llm.ts`:
-
-- **Exponential backoff**: Up to 4 retries with jitter
-- **Response normalization**: Handles string/array content parts
-- **JSON Schema enforcement**: Structured output via `response_format`
-
-Domain AI functions in `server/ai.ts`:
-- `scrapeLeadsWithAI(niche, industry)` → generates 10 structured leads
-- `scoreLeadWithAI(lead)` → returns { score, summary, pipelineValue }
-- `generateEmailWithAI(lead, stepNumber, totalSteps)` → { subject, body }
-- `auditWebsiteWithAI(url, competitors)` → { auditResult, strategicPlan }
-
-### File Storage
-
-AWS S3 via presigned URLs (`server/storage.ts`):
-- Client requests upload URL from server
-- Server generates presigned S3 PUT URL
-- Client uploads directly to S3
-- Server validates and records the file reference
-
-### Scheduled Jobs
-
-The `/api/scheduled/followUp` endpoint (`server/scheduledFollowUp.ts`) is designed for external cron triggers:
-
-1. Fetches queued emails from `email_logs`
-2. Processes follow-up logic based on campaign steps and delays
-3. Advances lead progress in `campaign_leads`
-4. Marks emails as sent and updates campaign stats
-
-**Note**: This endpoint should be called by an external scheduler (e.g., Manus cron, GitHub Actions cron, or a dedicated cron service).
-
-## Data Flow
-
-### Lead Generation Pipeline
-
-```
-User Input (niche, industry)
+GitHub Push
     ↓
-scrapeLeadsWithAI() → LLM generates leads
-    ↓
-createLeadsBulk() → Store in leads table
-    ↓
-scoreLeadWithAI() → LLM scores each lead
-    ↓
-updateLead() → Store score, summary, pipelineValue
-    ↓
-User adds leads to campaign → campaign_leads table
-    ↓
-generateEmailWithAI() → Create personalized emails
-    ↓
-createEmailLog() → Queue emails in email_logs
-    ↓
-Scheduled follow-up → Send emails, track opens/replies
+GitHub Actions (CI)
+    ├── Type Check (tsc --noEmit)
+    ├── Build (Vite + esbuild)
+    ├── Test (Vitest)
+    └── EAS Build (expo build)
+        ├── Development (APK, simulator)
+        ├── Preview (APK, adhoc)
+        └── Production (AAB, App Store)
 ```
 
-### Autopilot Pipeline
+### Environments
+- **Development**: Local dev server + Expo Go
+- **Preview**: Internal distribution via EAS
+- **Production**: App Store + Play Store
 
-```
-User clicks "Launch Autopilot"
-    ↓
-1. Scrape leads (same as above)
-2. Score all new leads (same as above)
-3. Create campaign in campaigns table
-4. Create campaign steps (default 3 steps)
-5. Add leads to campaign_leads
-6. Generate and send first emails
-7. Update campaign stats
-8. Notify owner via notification system
-```
-
-## Security Considerations
-
-1. **CSRF Protection**: OAuth state uses `__Host-` prefixed cookies
-2. **Session Security**: JWT cookies are `httpOnly`, `secure`, `sameSite: "none"`
-3. **Input Validation**: All tRPC inputs validated with Zod schemas
-4. **File Uploads**: Direct-to-S3 via presigned URLs (no server file storage)
-5. **Auth Middleware**: `protectedProcedure` rejects all unauthenticated requests
-
-## Performance Considerations
-
-1. **Lazy DB Connection**: Server starts without requiring DB to be available
-2. **Connection Pooling**: MySQL2 handles connection pooling automatically
-3. **AI Retry Logic**: Exponential backoff prevents API rate limit exhaustion
-4. **Build Optimization**: Vite splits chunks, esbuild bundles backend for fast cold starts
-5. **Port Flexibility**: Auto-detects available ports starting from 3000
-
-## Technology Decisions
-
-| Decision | Rationale |
-|----------|-----------|
-| tRPC over REST | End-to-end type safety, no code generation needed |
-| Drizzle over Prisma | Lightweight, SQL-like syntax, no binary deps |
-| Wouter over React Router | Smaller bundle, simpler API for this use case |
-| MySQL over PostgreSQL | Team familiarity, cloud hosting availability |
-| Vite + esbuild over Next.js | Full control over SPA + API separation |
-| OAuth over JWT local | Delegated auth to trusted identity provider |
+### Infrastructure
+- **Frontend**: Vercel (static hosting)
+- **Backend**: VPS/Railway/Render (Node.js)
+- **Database**: MySQL 8.0+ (local or cloud)
+- **Storage**: AWS S3 (presigned URLs)
+- **Notifications**: Expo Push + Owner webhooks
