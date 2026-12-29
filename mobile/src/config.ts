@@ -18,10 +18,21 @@ export const APP_CONFIG = {
     elite: 'com.qempire.leadautopilot.elite',
   },
 
-  // AdMob test unit IDs (replace with production IDs before release)
+  // ⚠️ AdMob: these are Google's TEST unit IDs (publisher 3940256099942544).
+  // Ads render but earn NOTHING. Replace with Michelle's real AdMob unit
+  // IDs before any revenue release — see docs/ADMOB_TODO.md.
   adMob: {
     androidBanner: 'ca-app-pub-3940256099942544/6300978111', // Test ID
     iosBanner: 'ca-app-pub-3940256099942544/2934735716', // Test ID
+  },
+
+  // Multi-provider AI (src/ai/providers.ts). Keys are read from
+  // app.json `extra.aiKeys` (shipped empty) or set at runtime from a
+  // Settings screen. With no key set, AI features use on-device
+  // heuristics — nothing is hardcoded.
+  ai: {
+    keySlots: ['openai', 'anthropic', 'gemini', 'mistral', 'groq', 'deepseek', 'cohere', 'huggingface', 'stability', 'replicate'],
+    requestTimeoutMs: 20000,
   },
 
   // Notification config
@@ -37,6 +48,16 @@ export const APP_CONFIG = {
     apiKeyIOS: 'YOUR_REVENUECAT_IOS_KEY',
   },
 };
+
+/** True when an AdMob unit/app ID is one of Google's public test IDs. */
+export function isTestAdId(id?: string | null): boolean {
+  return !!id && id.includes('3940256099942544');
+}
+
+/** True while the app is still configured with test ad units. */
+export function adMobUsesTestIds(): boolean {
+  return isTestAdId(APP_CONFIG.adMob.androidBanner) || isTestAdId(APP_CONFIG.adMob.iosBanner);
+}
 
 // Subscription tiers - 4 tiers matching monetization strategy
 export type SubscriptionTier = 'free' | 'basic' | 'pro' | 'elite';

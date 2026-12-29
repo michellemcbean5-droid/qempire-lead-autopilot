@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useDataStore } from '../store/useDataStore';
 import { useAppStore } from '../store/useAppStore';
 import { useAI } from '../hooks/useAI';
+import { isValidEmail } from '../ai/localAI';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 
 export function LeadsScreen() {
@@ -35,6 +36,7 @@ export function LeadsScreen() {
     role: '',
     industry: '',
     website: '',
+    niche: '',
   });
 
   const filteredLeads = leads.filter((lead) => {
@@ -61,9 +63,20 @@ export function LeadsScreen() {
       return;
     }
 
+    // Validation: previously any garbage (or an empty form) was saved.
+    if (!newLead.name.trim()) {
+      Alert.alert('Missing Name', 'Please enter the lead\'s name.');
+      return;
+    }
+    if (!isValidEmail(newLead.email)) {
+      Alert.alert('Invalid Email', 'Please enter a valid email address for the lead.');
+      return;
+    }
+
     const lead = {
       id: Date.now(),
       ...newLead,
+      niche: newLead.niche.trim() || newLead.industry || 'General',
       score: 'cold' as const,
       scoreSummary: '',
       pipelineValue: 0,
@@ -73,7 +86,7 @@ export function LeadsScreen() {
       createdAt: new Date().toISOString(),
     };
     addLead(lead);
-    setNewLead({ name: '', email: '', company: '', role: '', industry: '', website: '' });
+    setNewLead({ name: '', email: '', company: '', role: '', industry: '', website: '', niche: '' });
     setShowAddForm(false);
   };
 
@@ -84,8 +97,13 @@ export function LeadsScreen() {
     }
     const lead = leads.find((l) => l.id === leadId);
     if (lead) {
-      await enrichLead(lead);
-      updateLead(leadId, { score: 'warm', scoreSummary: 'AI scored as warm lead' });
+      // Use the actual score the AI layer produced (cloud or on-device)
+      // instead of the previous hardcoded 'warm' for every lead.
+      const processed = await enrichLead(lead);
+      updateLead(leadId, {
+        score: processed.leadBand || 'cold',
+        scoreSummary: processed.scoreSummary || `Scored ${processed.leadScore ?? 0}/100`,
+      });
     }
   };
 
@@ -148,6 +166,7 @@ export function LeadsScreen() {
           <TextInput style={styles.input} placeholder="Role" placeholderTextColor="#6B7280" value={newLead.role} onChangeText={(text) => setNewLead({ ...newLead, role: text })} />
           <TextInput style={styles.input} placeholder="Industry" placeholderTextColor="#6B7280" value={newLead.industry} onChangeText={(text) => setNewLead({ ...newLead, industry: text })} />
           <TextInput style={styles.input} placeholder="Website" placeholderTextColor="#6B7280" value={newLead.website} onChangeText={(text) => setNewLead({ ...newLead, website: text })} />
+          <TextInput style={styles.input} placeholder="Niche" placeholderTextColor="#6B7280" value={newLead.niche} onChangeText={(text) => setNewLead({ ...newLead, niche: text })} />
           <TouchableOpacity style={styles.submitButton} onPress={handleAddLead}>
             <Text style={styles.submitButtonText}>Add Lead</Text>
           </TouchableOpacity>

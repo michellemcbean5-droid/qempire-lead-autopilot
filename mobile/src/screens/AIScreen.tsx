@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAIStore } from '../store/useAIStore';
 import { useAppStore } from '../store/useAppStore';
 import { useDataStore } from '../store/useDataStore';
+import { useAI } from '../hooks/useAI';
 
 export function AIScreen() {
   const insights = useAIStore((state) => state.insights);
@@ -22,6 +23,9 @@ export function AIScreen() {
   const lastAnalysis = useAIStore((state) => state.lastAnalysis);
   const canAccessFeature = useAppStore((state) => state.canAccessFeature);
   const stats = useDataStore((state) => state.stats);
+  const leads = useDataStore((state) => state.leads);
+  const { draftOutreach } = useAI();
+  const [draftingLeadId, setDraftingLeadId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showCompetitorForm, setShowCompetitorForm] = useState(false);
   const [competitorName, setCompetitorName] = useState('');
@@ -31,6 +35,31 @@ export function AIScreen() {
     setRefreshing(true);
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setRefreshing(false);
+  };
+
+  // The "Take Action" button previously did nothing at all. For lead
+  // insights it now drafts a personalized outreach email through the
+  // multi-provider AI layer (local fallback included) and shows it.
+  const handleInsightAction = async (insight: { id: string; data?: Record<string, any> }) => {
+    const leadId = insight.data?.leadId;
+    const lead = typeof leadId === 'number' ? leads.find((l) => l.id === leadId) : undefined;
+    if (!lead) {
+      markInsightRead(insight.id);
+      return;
+    }
+    setDraftingLeadId(lead.id);
+    try {
+      const draft = await draftOutreach(lead);
+      Alert.alert(
+        `Outreach for ${lead.name} (${draft.source === 'cloud' ? draft.providerId : 'on-device'})`,
+        `Subject: ${draft.subject}\n\n${draft.body}`,
+      );
+      markInsightRead(insight.id);
+    } catch {
+      Alert.alert('Draft Failed', 'Could not draft outreach right now. Please try again.');
+    } finally {
+      setDraftingLeadId(null);
+    }
   };
 
   const handleAddCompetitor = () => {
@@ -166,8 +195,16 @@ export function AIScreen() {
             </View>
           )}
           {insight.actionable && (
-            <TouchableOpacity style={styles.actionButton}>
-              <Text style={styles.actionButtonText}>Take Action →</Text>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => handleInsightAction(insight)}
+              disabled={draftingLeadId !== null}
+              accessibilityRole="button"
+              accessibilityLabel={`Take action on insight: ${insight.title}`}
+            >
+              <Text style={styles.actionButtonText}>
+                {draftingLeadId !== null && insight.data?.leadId === draftingLeadId ? 'Drafting…' : 'Take Action →'}
+              </Text>
             </TouchableOpacity>
           )}
         </TouchableOpacity>

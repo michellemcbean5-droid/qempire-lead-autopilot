@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
-import { APP_CONFIG } from '../config';
+import { APP_CONFIG, adMobUsesTestIds } from '../config';
 import { useAppStore } from '../store/useAppStore';
 
 interface AdBannerProps {
@@ -10,8 +10,14 @@ interface AdBannerProps {
 
 export function AdBanner({ visible }: AdBannerProps) {
   const subscription = useAppStore((state) => state.subscription);
-  
+
   if (!visible || subscription?.tier !== 'free') return null;
+
+  if (__DEV__ && adMobUsesTestIds()) {
+    // Loud in development so the test IDs are never shipped by accident:
+    // test ads render fine but pay nothing.
+    console.warn('[AdBanner] Using Google TEST ad unit IDs — no ad revenue. Replace before release.');
+  }
 
   const unitId = Platform.select({
     ios: APP_CONFIG.adMob.iosBanner,

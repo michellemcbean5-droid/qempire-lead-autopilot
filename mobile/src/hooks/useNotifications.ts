@@ -6,7 +6,11 @@ import { APP_CONFIG } from '../config';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
+    // Expo SDK 57 NotificationBehavior requires the banner/list fields;
+    // the old shouldShowAlert-only shape no longer typechecks.
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -15,8 +19,8 @@ Notifications.setNotificationHandler({
 export function useNotifications() {
   const [expoPushToken, setExpoPushToken] = useState<string | null>(null);
   const [notification, setNotification] = useState<Notifications.Notification | null>(null);
-  const notificationListener = useRef<Notifications.EventSubscription>();
-  const responseListener = useRef<Notifications.EventSubscription>();
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     registerForPushNotificationsAsync().then(token => setExpoPushToken(token));
@@ -34,12 +38,10 @@ export function useNotifications() {
     );
 
     return () => {
-      if (notificationListener.current) {
-        Notifications.removeNotificationSubscription(notificationListener.current);
-      }
-      if (responseListener.current) {
-        Notifications.removeNotificationSubscription(responseListener.current);
-      }
+      // removeNotificationSubscription was removed in SDK 57; each
+      // subscription now removes itself.
+      notificationListener.current?.remove();
+      responseListener.current?.remove();
     };
   }, []);
 
