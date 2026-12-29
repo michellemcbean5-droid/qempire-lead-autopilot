@@ -11,7 +11,9 @@
     "build:preview": "eas build --profile preview",
     "build:prod": "eas build --profile production",
     "submit:ios": "eas submit --platform ios",
-    "submit:android": "eas submit --platform android"
+    "submit:android": "eas submit --platform android",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -52,7 +54,8 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "~19.2.2",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.4"
   },
   "private": true
 }

@@ -28,7 +28,7 @@ const Stack = createNativeStackNavigator();
 
 type AppPhase = 'splash' | 'onboarding' | 'subscription' | 'main';
 
-function MainTabs() {
+function MainTabs({ deepLinkPath, onClearDeepLink }: { deepLinkPath?: string | null; onClearDeepLink: () => void }) {
   const subscription = useAppStore((state) => state.subscription);
   const isFreeTier = subscription?.tier === 'free';
 
@@ -71,7 +71,9 @@ function MainTabs() {
         <Tab.Screen name="AI" component={AIScreen} />
         <Tab.Screen name="Audit" component={AuditScreen} />
         <Tab.Screen name="Settings" component={SettingsScreen} />
-        <Tab.Screen name="WebApp" component={WebAppScreen} options={{ tabBarButton: () => null }} />
+        <Tab.Screen name="WebApp" options={{ tabBarButton: () => null }}>
+          {() => <WebAppScreen deepLinkPath={deepLinkPath} onClearDeepLink={onClearDeepLink} />}
+        </Tab.Screen>
       </Tab.Navigator>
       <AdBanner visible={isFreeTier} />
     </View>
@@ -162,7 +164,7 @@ export default function App() {
       
       {phase === 'main' && (
         <NavigationContainer>
-          <MainTabs />
+          <MainTabs deepLinkPath={deepLink} onClearDeepLink={clearDeepLink} />
         </NavigationContainer>
       )}
     </SafeAreaView>

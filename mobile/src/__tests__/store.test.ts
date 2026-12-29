@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { useAppStore } from '../src/store/useAppStore';
-import { useDataStore } from '../src/store/useDataStore';
-import { useAIStore } from '../src/store/useAIStore';
+import { useAppStore } from '../store/useAppStore';
+import { useDataStore } from '../store/useDataStore';
+import { useAIStore } from '../store/useAIStore';
 
 // Mock AsyncStorage
 const mockStorage: Record<string, string> = {};
@@ -280,7 +280,7 @@ describe('useAIStore', () => {
 
     const insights = useAIStore.getState().generateInsights(stats);
     expect(insights.length).toBeGreaterThan(0);
-    expect(insights.some(i => i.type === 'campaign-optimization')).toBe(true);
-    expect(insights.some(i => i.type === 'lead-prediction')).toBe(true);
+    expect(insights.some((i: { type: string }) => i.type === 'campaign-optimization')).toBe(true);
+    expect(insights.some((i: { type: string }) => i.type === 'lead-prediction')).toBe(true);
   });
 });

@@ -59,6 +59,18 @@
     "extra": {
       "eas": {
         "projectId": "qempire-lead-autopilot"
+      },
+      "aiKeys": {
+        "openai": "",
+        "anthropic": "",
+        "gemini": "",
+        "mistral": "",
+        "groq": "",
+        "deepseek": "",
+        "cohere": "",
+        "huggingface": "",
+        "stability": "",
+        "replicate": ""
       }
     }
   }
