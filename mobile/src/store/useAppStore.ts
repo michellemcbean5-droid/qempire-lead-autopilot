@@ -66,7 +66,7 @@ const FEATURE_TIERS: Record<string, SubscriptionTier[]> = {
   'website-audit': ['basic', 'pro', 'elite'],
   'analytics': ['free', 'basic', 'pro', 'elite'],
   'advanced-analytics': ['pro', 'elite'],
-  'api-access': ['elite'],
+  'api-access': ['pro', 'elite'],
   'white-label': ['elite'],
   'custom-integrations': ['pro', 'elite'],
   'team-collaboration': ['basic', 'pro', 'elite'],

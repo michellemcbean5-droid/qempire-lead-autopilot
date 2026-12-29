@@ -29,6 +29,12 @@ export interface AIProcessedLead {
     painPoints: string[];
   };
   emailScore: number;
+  /** Multi-provider lead score (0-100), band, and where it came from. */
+  leadScore?: number;
+  leadBand?: 'hot' | 'warm' | 'cold';
+  scoreSummary?: string;
+  scoreSource?: 'cloud' | 'local';
+  scoreProvider?: string;
   subjectLineSuggestions: string[];
   bodyOptimization: string;
   sentimentAnalysis: {

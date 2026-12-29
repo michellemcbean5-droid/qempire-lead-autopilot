@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  TextInput,
   RefreshControl,
   Alert,
 } from 'react-native';
@@ -198,6 +199,9 @@ export function SubscriptionScreen({ onSelectFree, onPurchase }: SubscriptionScr
             value={promoCode}
             onChangeText={setPromoCode}
             autoCapitalize="characters"
+            accessibilityLabel="Promo code"
+            returnKeyType="done"
+            onSubmitEditing={handlePromoCode}
           />
           <TouchableOpacity style={styles.promoSubmit} onPress={handlePromoCode}>
             <Text style={styles.promoSubmitText}>Apply Code</Text>

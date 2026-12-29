@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, Text, ActivityIndicator } from 'react-native';
 import { WebView } from 'react-native-webview';
+import type { WebViewErrorEvent, WebViewHttpErrorEvent } from 'react-native-webview/lib/WebViewTypes';
 import { APP_CONFIG } from '../config';
 
 interface WebAppScreenProps {
@@ -15,7 +16,11 @@ const WEB_URL = Platform.select({
 });
 
 export function WebAppScreen({ deepLinkPath, onClearDeepLink }: WebAppScreenProps) {
-  const webViewRef = useRef<WebView>(null);
+  // react-native-webview 13.17 declares WebView as a generic class
+  // (WebView<P = undefined>); with React 19 types a plain
+  // useRef<WebView> makes every JSX prop check fail. ComponentRef
+  // resolves the correct instance type.
+  const webViewRef = useRef<React.ComponentRef<typeof WebView>>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -82,13 +87,13 @@ export function WebAppScreen({ deepLinkPath, onClearDeepLink }: WebAppScreenProp
           setError(null);
         }}
         onLoadEnd={() => setLoading(false)}
-        onError={(syntheticEvent) => {
+        onError={(syntheticEvent: WebViewErrorEvent) => {
           const { nativeEvent } = syntheticEvent;
           console.error('WebView error:', nativeEvent);
           setError(nativeEvent.description || 'Failed to load page');
           setLoading(false);
         }}
-        onHttpError={(syntheticEvent) => {
+        onHttpError={(syntheticEvent: WebViewHttpErrorEvent) => {
           const { nativeEvent } = syntheticEvent;
           console.error('WebView HTTP error:', nativeEvent.statusCode, nativeEvent.description);
           setError(`HTTP ${nativeEvent.statusCode}: ${nativeEvent.description || 'Request failed'}`);
@@ -130,13 +135,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute", top: 0, right: 0, bottom: 0, left: 0,
     backgroundColor: '#E6F4FE',
     alignItems: 'center',
     justifyContent: 'center',
   },
   errorOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: "absolute", top: 0, right: 0, bottom: 0, left: 0,
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',

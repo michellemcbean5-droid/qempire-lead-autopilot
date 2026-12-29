@@ -69,6 +69,8 @@ export interface WebsiteAudit {
 export interface DashboardStats {
   totalLeads: number;
   emailsSent: number;
+  /** Total opened emails across campaigns (used by the Analytics funnel). */
+  emailsOpened?: number;
   openRate: number;
   pipelineValue: number;
   hotLeads: number;
